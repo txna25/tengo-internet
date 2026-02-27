@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>¿Tengo Internet?</title>
+    <style>
+        /* ===== VARIABLES DE COLOR ===== */
+        :root {
+            --verde: #4CAF50;
+            --verde-claro: #E8F5E9;
+            --amarillo: #FF9800;
+            --amarillo-claro: #FFF3E0;
+            --rojo: #f44336;
+            --rojo-claro: #FFEBEE;
+            --gris: #9E9E9E;
+            --gris-claro: #F5F5F5;
+            --blanco: #FFFFFF;
+            --texto: #333333;
+            --texto-claro: #666666;
+        }
+
+        /* ===== RESET Y BASE ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            font-size: 18px;
+            line-height: 1.5;
+            color: var(--texto);
+            background-color: var(--gris-claro);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        /* ===== CONTENEDOR PRINCIPAL ===== */
+        .container {
+            width: 100%;
+            max-width: 480px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 24px;
+            padding-bottom: 40px;
+        }
+
+        /* ===== TÍTULO ===== */
+        .titulo {
+            font-size: 28px;
+            font-weight: 700;
+            text-align: center;
+            margin-top: 16px;
+            color: var(--texto);
+        }
+
+        /* ===== TARJETA PRINCIPAL ===== */
+        .card {
+            background: var(--blanco);
+            border-radius: 20px;
+            padding: 32px 24px;
+            width: 100%;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            transition: box-shadow 0.3s ease;
+        }
+
+        /* ===== CÍRCULO DE ESTADO ===== */
+        .status-circle {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            background-color: var(--gris);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.5s ease, transform 0.3s ease;
+            position: relative;
+        }
+
+        .status-circle .icon {
+            font-size: 64px;
+            color: var(--blanco);
+            font-weight: bold;
+            line-height: 1;
+            transition: opacity 0.3s ease;
+        }
+
+        /* Estados del círculo */
+        .status-circle.good {
+            background-color: var(--verde);
+        }
+
+        .status-circle.slow {
+            background-color: var(--amarillo);
+        }
+
+        .status-circle.offline {
+            background-color: var(--rojo);
+        }
+
+        .status-circle.checking {
+            background-color: var(--gris);
+            animation: pulse 1.5s infinite ease-in-out;
+        }
+
+        /* ===== ANIMACIÓN DE PULSO ===== */
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.05); opacity: 0.85; }
+        }
+
+        /* ===== TEXTO DE ESTADO ===== */
+        .status-text {
+            font-size: 24px;
+            font-weight: 700;
+            text-align: center;
+            min-height: 36px;
+            transition: color 0.3s ease;
+        }
+
+        .status-text.good { color: var(--verde); }
+        .status-text.slow { color: var(--amarillo); }
+        .status-text.offline { color: var(--rojo); }
+        .status-text.checking { color: var(--gris); }
+
+        /* ===== DETALLE DE ESTADO ===== */
+        .status-detail {
+            font-size: 16px;
+            color: var(--texto-claro);
+            text-align: center;
+            min-height: 24px;
+        }
+
+        /* ===== TIPO DE CONEXIÓN (WiFi / Datos) ===== */
+        .connection-type {
+            display: none;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 20px;
+            border-radius: 24px;
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .connection-type.visible {
+            display: flex;
+        }
+
+        .connection-type.wifi {
+            background-color: var(--verde-claro);
+            color: var(--verde);
+        }
+
+        .connection-type.cellular {
+            background-color: var(--amarillo-claro);
+            color: #E65100;
+        }
+
+        .connection-type.unknown-type {
+            background-color: var(--gris-claro);
+            color: var(--texto-claro);
+        }
+
+        .connection-type.no-connection {
+            background-color: var(--rojo-claro);
+            color: var(--rojo);
+        }
+
+        .conn-icon {
+            font-size: 20px;
+            line-height: 1;
+        }
+
+        /* ===== ÚLTIMA VERIFICACIÓN ===== */
+        .last-check {
+            font-size: 14px;
+            color: var(--gris);
+            text-align: center;
+        }
+
+        /* ===== BOTONES ===== */
+        .buttons {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 18px 24px;
+            font-size: 20px;
+            font-weight: 700;
+            border: none;
+            border-radius: 14px;
+            cursor: pointer;
+            text-align: center;
+            transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            letter-spacing: 0.5px;
+        }
+
+        .btn:active {
+            transform: scale(0.97);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-primary {
+            background-color: var(--verde);
+            color: var(--blanco);
+            box-shadow: 0 4px 12px rgba(76, 175, 80, 0.35);
+        }
+
+        .btn-primary:active:not(:disabled) {
+            box-shadow: 0 2px 6px rgba(76, 175, 80, 0.25);
+        }
+
+        .btn-secondary {
+            background-color: #2196F3;
+            color: var(--blanco);
+            box-shadow: 0 4px 12px rgba(33, 150, 243, 0.35);
+        }
+
+        .btn-secondary:active:not(:disabled) {
+            box-shadow: 0 2px 6px rgba(33, 150, 243, 0.25);
+        }
+
+        /* ===== RESULTADO DE VELOCIDAD ===== */
+        .speed-result {
+            width: 100%;
+            background: var(--blanco);
+            border-radius: 16px;
+            padding: 20px 24px;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+            text-align: center;
+            display: none;
+        }
+
+        .speed-result.visible {
+            display: block;
+        }
+
+        .speed-value {
+            font-size: 36px;
+            font-weight: 700;
+            line-height: 1.2;
+        }
+
+        .speed-label {
+            font-size: 14px;
+            color: var(--texto-claro);
+            margin-top: 4px;
+        }
+
+        .speed-description {
+            font-size: 18px;
+            font-weight: 600;
+            margin-top: 8px;
+        }
+
+        /* Estados de color para velocidad */
+        .color-good { color: var(--verde); }
+        .color-slow { color: var(--amarillo); }
+        .color-error { color: var(--rojo); }
+        .color-neutral { color: var(--texto-claro); }
+
+        /* ===== SECCIÓN DE AYUDA ===== */
+        .help-card {
+            background: var(--blanco);
+            border-radius: 20px;
+            padding: 24px;
+            width: 100%;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+        }
+
+        .help-title {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 16px;
+            color: var(--texto);
+        }
+
+        .help-steps {
+            list-style: none;
+            counter-reset: steps;
+        }
+
+        .help-steps li {
+            counter-increment: steps;
+            padding: 12px 0;
+            padding-left: 44px;
+            position: relative;
+            font-size: 17px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .help-steps li:last-child {
+            border-bottom: none;
+        }
+
+        .help-steps li::before {
+            content: counter(steps);
+            position: absolute;
+            left: 0;
+            top: 12px;
+            width: 32px;
+            height: 32px;
+            background: var(--gris-claro);
+            color: var(--texto);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 16px;
+        }
+
+        /* ===== ENLACE A FAST.COM ===== */
+        .fast-link {
+            width: 100%;
+            text-align: center;
+        }
+
+        .fast-link a {
+            display: inline-block;
+            color: #2196F3;
+            text-decoration: none;
+            font-size: 17px;
+            font-weight: 600;
+            padding: 12px 24px;
+            border: 2px solid #2196F3;
+            border-radius: 12px;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+
+        .fast-link a:active {
+            background-color: #2196F3;
+            color: var(--blanco);
+        }
+
+        /* ===== BARRA DE EVENTO ONLINE/OFFLINE ===== */
+        .event-banner {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            padding: 14px 20px;
+            text-align: center;
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--blanco);
+            z-index: 100;
+            transform: translateY(-100%);
+            transition: transform 0.4s ease;
+        }
+
+        .event-banner.visible {
+            transform: translateY(0);
+        }
+
+        .event-banner.online {
+            background-color: var(--verde);
+        }
+
+        .event-banner.offline-banner {
+            background-color: var(--rojo);
+        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (min-width: 480px) {
+            body {
+                padding: 24px;
+            }
+
+            .titulo {
+                font-size: 32px;
+            }
+
+            .status-circle {
+                width: 180px;
+                height: 180px;
+            }
+
+            .status-circle .icon {
+                font-size: 76px;
+            }
+
+            .status-text {
+                font-size: 28px;
+            }
+
+            .btn {
+                font-size: 22px;
+                padding: 20px 28px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Barra de notificación online/offline -->
+    <div class="event-banner" id="eventBanner"></div>
+
+    <div class="container">
+
+        <h1 class="titulo">¿Tengo Internet?</h1>
+
+        <!-- Tarjeta principal de estado -->
+        <div class="card">
+            <div class="status-circle" id="statusCircle">
+                <span class="icon" id="statusIcon">?</span>
+            </div>
+            <p class="status-text" id="statusText">Toca el botón para verificar</p>
+            <p class="status-detail" id="statusDetail"></p>
+            <div class="connection-type" id="connectionType"></div>
+            <p class="last-check" id="lastCheck"></p>
+        </div>
+
+        <!-- Botones de acción -->
+        <div class="buttons">
+            <button class="btn btn-primary" id="checkBtn">CHEQUEAR AHORA</button>
+            <button class="btn btn-secondary" id="speedBtn">MEDIR VELOCIDAD</button>
+        </div>
+
+        <!-- Resultado de velocidad -->
+        <div class="speed-result" id="speedResult">
+            <div class="speed-value" id="speedValue">--</div>
+            <div class="speed-label">Megabits por segundo (Mbps)</div>
+            <div class="speed-description" id="speedDescription"></div>
+        </div>
+
+        <!-- Sección de ayuda -->
+        <div class="help-card">
+            <h2 class="help-title">Si no tienes internet, intenta esto:</h2>
+            <ol class="help-steps">
+                <li>Apaga y enciende el WiFi de tu teléfono</li>
+                <li>Activa el <strong>modo avión</strong> por 10 segundos y luego desactívalo</li>
+                <li>Reinicia el módem: apágalo, espera 30 segundos y enciéndelo de nuevo</li>
+                <li>Si nada funciona, llama a tu proveedor de internet</li>
+            </ol>
+        </div>
+
+        <!-- Enlace a fast.com -->
+        <div class="fast-link">
+            <a href="https://fast.com" target="_blank" rel="noopener">
+                Verificar también en fast.com
+            </a>
+        </div>
+
+    </div>
+
+    <script>
+        // ===================================================================
+        // ¿Tengo Internet? - Herramienta de diagnóstico de conexión
+        // Archivo estático sin dependencias externas
+        // ===================================================================
+
+        // --- Configuración ---
+        var CONFIG = {
+            // URL para verificar conectividad (respuesta vacía, muy ligera)
+            connectivityUrl: 'https://www.google.com/generate_204',
+            // URL para medir velocidad de descarga (~3MB)
+            speedTestUrl: 'https://speed.cloudflare.com/__down?bytes=3145728',
+            // Tiempo máximo para verificar conexión (10 segundos)
+            connectivityTimeout: 10000,
+            // Tiempo máximo para medir velocidad (30 segundos)
+            speedTestTimeout: 30000,
+            // Umbrales de latencia en milisegundos
+            latencia: { buena: 200, lenta: 500 },
+            // Umbrales de velocidad en Mbps
+            velocidad: { buena: 5, aceptable: 1 }
+        };
+
+        // --- Referencias a elementos del DOM ---
+        var statusCircle = document.getElementById('statusCircle');
+        var statusIcon = document.getElementById('statusIcon');
+        var statusText = document.getElementById('statusText');
+        var statusDetail = document.getElementById('statusDetail');
+        var lastCheck = document.getElementById('lastCheck');
+        var checkBtn = document.getElementById('checkBtn');
+        var speedBtn = document.getElementById('speedBtn');
+        var speedResult = document.getElementById('speedResult');
+        var speedValue = document.getElementById('speedValue');
+        var speedDescription = document.getElementById('speedDescription');
+        var eventBanner = document.getElementById('eventBanner');
+
+        var connectionType = document.getElementById('connectionType');
+
+        // --- Estado de la aplicación ---
+        var isChecking = false;
+        var isTestingSpeed = false;
+        var bannerTimer = null;
+
+        // ===================================================================
+        // FUNCIÓN: Fetch con timeout usando AbortController
+        // Compatible con navegadores modernos (Chrome 66+)
+        // ===================================================================
+        function fetchConTimeout(url, opciones, timeout) {
+            var controller = new AbortController();
+            var timeoutId = setTimeout(function() {
+                controller.abort();
+            }, timeout);
+
+            var fetchOpciones = Object.assign({}, opciones, { signal: controller.signal });
+
+            return fetch(url, fetchOpciones).then(function(response) {
+                clearTimeout(timeoutId);
+                return response;
+            }).catch(function(error) {
+                clearTimeout(timeoutId);
+                throw error;
+            });
+        }
+
+        // ===================================================================
+        // FUNCIÓN: Verificar conectividad a internet
+        // 1. Verifica navigator.onLine (rápido pero no siempre confiable)
+        // 2. Hace fetch real para confirmar conexión
+        // 3. Mide latencia con performance.now()
+        // ===================================================================
+        function checkConnectivity() {
+            if (isChecking) return;
+            isChecking = true;
+
+            // Actualizar UI a estado "verificando"
+            setEstado('checking', '?', 'Verificando...', '');
+            checkBtn.disabled = true;
+            checkBtn.textContent = 'VERIFICANDO...';
+
+            // Paso 1: Verificar si el navegador reporta estar offline
+            if (!navigator.onLine) {
+                setEstado('offline', '✕', 'No tienes internet', 'Tu teléfono no está conectado a ninguna red');
+                finalizarCheck();
+                return;
+            }
+
+            // Paso 2: Hacer fetch real para confirmar conectividad
+            var inicio = performance.now();
+
+            fetchConTimeout(CONFIG.connectivityUrl, {
+                mode: 'no-cors',
+                cache: 'no-store'
+            }, CONFIG.connectivityTimeout).then(function() {
+                var latencia = Math.round(performance.now() - inicio);
+                mostrarResultado(latencia);
+            }).catch(function() {
+                // Si el fetch falla, no hay internet real
+                setEstado('offline', '✕', 'No tienes internet', 'No se pudo conectar. Revisa tu conexión.');
+            }).finally(function() {
+                finalizarCheck();
+            });
+        }
+
+        // ===================================================================
+        // FUNCIÓN: Mostrar resultado según la latencia medida
+        // ===================================================================
+        function mostrarResultado(latencia) {
+            var descripcionLatencia = obtenerDescripcionLatencia(latencia);
+
+            if (latencia < CONFIG.latencia.buena) {
+                // Conexión buena
+                setEstado('good', '✓', '¡Sí! Tu internet funciona bien',
+                    'Velocidad de respuesta: ' + descripcionLatencia + ' (' + latencia + ' ms)');
+            } else if (latencia < CONFIG.latencia.lenta) {
+                // Conexión lenta
+                setEstado('slow', '!', 'Tu internet está un poco lento',
+                    'Velocidad de respuesta: ' + descripcionLatencia + ' (' + latencia + ' ms)');
+            } else {
+                // Conexión muy lenta
+                setEstado('slow', '!', 'Tu internet está muy lento',
+                    'Velocidad de respuesta: ' + descripcionLatencia + ' (' + latencia + ' ms)');
+            }
+        }
+
+        // ===================================================================
+        // FUNCIÓN: Obtener descripción legible de la latencia
+        // ===================================================================
+        function obtenerDescripcionLatencia(ms) {
+            if (ms < 100) return 'Muy rápida';
+            if (ms < 200) return 'Rápida';
+            if (ms < 400) return 'Un poco lenta';
+            if (ms < 700) return 'Lenta';
+            return 'Muy lenta';
+        }
+
+        // ===================================================================
+        // FUNCIÓN: Finalizar proceso de verificación
+        // ===================================================================
+        function finalizarCheck() {
+            isChecking = false;
+            checkBtn.disabled = false;
+            checkBtn.textContent = 'CHEQUEAR AHORA';
+            detectarTipoConexion();
+            actualizarHora();
+        }
+
+        // ===================================================================
+        // FUNCIÓN: Medir velocidad de descarga
+        // Descarga ~3MB desde Cloudflare y calcula Mbps
+        // ===================================================================
+        function measureSpeed() {
+            if (isTestingSpeed) return;
+            isTestingSpeed = true;
+
+            speedBtn.disabled = true;
+            speedBtn.textContent = 'MIDIENDO...';
+            speedResult.classList.add('visible');
+            speedValue.textContent = '...';
+            speedValue.className = 'speed-value';
+            speedDescription.textContent = 'Descargando datos de prueba...';
+            speedDescription.className = 'speed-description color-neutral';
+
+            // Agregar parámetro para evitar caché
+            var url = CONFIG.speedTestUrl + '&_=' + Date.now();
+            var inicio = performance.now();
+
+            fetchConTimeout(url, { cache: 'no-store' }, CONFIG.speedTestTimeout)
+                .then(function(response) {
+                    return response.blob();
+                })
+                .then(function(blob) {
+                    var tiempoSegundos = (performance.now() - inicio) / 1000;
+                    // Convertir bytes a megabits y dividir por tiempo
+                    var mbps = (blob.size * 8) / tiempoSegundos / 1000000;
+                    mostrarVelocidad(mbps);
+                })
+                .catch(function() {
+                    speedValue.textContent = '--';
+                    speedValue.className = 'speed-value color-error';
+                    speedDescription.textContent = 'No se pudo medir. Prueba en fast.com';
+                    speedDescription.className = 'speed-description color-error';
+                })
+                .finally(function() {
+                    isTestingSpeed = false;
+                    speedBtn.disabled = false;
+                    speedBtn.textContent = 'MEDIR VELOCIDAD';
+                });
+        }
+
+        // ===================================================================
+        // FUNCIÓN: Mostrar resultado de velocidad
+        // ===================================================================
+        function mostrarVelocidad(mbps) {
+            var valorTexto = mbps.toFixed(1);
+            speedValue.textContent = valorTexto + ' Mbps';
+
+            if (mbps >= CONFIG.velocidad.buena) {
+                speedValue.className = 'speed-value color-good';
+                speedDescription.textContent = 'Tu velocidad es buena';
+                speedDescription.className = 'speed-description color-good';
+            } else if (mbps >= CONFIG.velocidad.aceptable) {
+                speedValue.className = 'speed-value color-slow';
+                speedDescription.textContent = 'Tu velocidad es aceptable';
+                speedDescription.className = 'speed-description color-slow';
+            } else {
+                speedValue.className = 'speed-value color-error';
+                speedDescription.textContent = 'Tu velocidad es muy lenta';
+                speedDescription.className = 'speed-description color-error';
+            }
+        }
+
+        // ===================================================================
+        // FUNCIÓN: Actualizar el estado visual del indicador
+        // ===================================================================
+        function setEstado(estado, icono, texto, detalle) {
+            // Actualizar clases del círculo
+            statusCircle.className = 'status-circle ' + estado;
+            statusIcon.textContent = icono;
+
+            // Actualizar textos
+            statusText.className = 'status-text ' + estado;
+            statusText.textContent = texto;
+            statusDetail.textContent = detalle || '';
+        }
+
+        // ===================================================================
+        // FUNCIÓN: Detectar tipo de conexión (WiFi, datos móviles, etc.)
+        // Usa la Network Information API (soportada en Chrome Android 50+)
+        // ===================================================================
+        function detectarTipoConexion() {
+            // Verificar si la API está disponible
+            var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+
+            if (!conn) {
+                // API no soportada (Safari, Firefox) - no mostrar nada
+                connectionType.classList.remove('visible');
+                return;
+            }
+
+            connectionType.classList.add('visible');
+            var tipo = conn.type || conn.effectiveType || '';
+
+            if (!navigator.onLine) {
+                connectionType.className = 'connection-type visible no-connection';
+                connectionType.innerHTML = '<span class="conn-icon">&#9888;</span> Sin conexión a red';
+            } else if (tipo === 'wifi') {
+                connectionType.className = 'connection-type visible wifi';
+                connectionType.innerHTML = '<span class="conn-icon">&#9679;</span> Conectada al WiFi';
+            } else if (tipo === 'cellular' || tipo === '4g' || tipo === '3g' || tipo === '2g') {
+                var label = 'Usando datos móviles';
+                if (conn.effectiveType) {
+                    label += ' (' + conn.effectiveType.toUpperCase() + ')';
+                }
+                connectionType.className = 'connection-type visible cellular';
+                connectionType.innerHTML = '<span class="conn-icon">&#9650;</span> ' + label;
+            } else if (tipo === 'ethernet') {
+                connectionType.className = 'connection-type visible wifi';
+                connectionType.innerHTML = '<span class="conn-icon">&#9679;</span> Conectada por cable';
+            } else {
+                connectionType.className = 'connection-type visible unknown-type';
+                connectionType.innerHTML = '<span class="conn-icon">&#9679;</span> Conectada a una red';
+            }
+        }
+
+        // ===================================================================
+        // FUNCIÓN: Actualizar hora de última verificación
+        // ===================================================================
+        function actualizarHora() {
+            var ahora = new Date();
+            var horas = ahora.getHours().toString().padStart(2, '0');
+            var minutos = ahora.getMinutes().toString().padStart(2, '0');
+            lastCheck.textContent = 'Última verificación: ' + horas + ':' + minutos;
+        }
+
+        // ===================================================================
+        // FUNCIÓN: Mostrar barra de notificación temporal
+        // ===================================================================
+        function mostrarBanner(mensaje, tipo) {
+            // Limpiar timer anterior
+            if (bannerTimer) clearTimeout(bannerTimer);
+
+            eventBanner.textContent = mensaje;
+            eventBanner.className = 'event-banner ' + tipo + ' visible';
+
+            // Ocultar después de 4 segundos
+            bannerTimer = setTimeout(function() {
+                eventBanner.classList.remove('visible');
+            }, 4000);
+        }
+
+        // ===================================================================
+        // EVENTOS
+        // ===================================================================
+
+        // Botón de chequeo
+        checkBtn.addEventListener('click', checkConnectivity);
+
+        // Botón de velocidad
+        speedBtn.addEventListener('click', measureSpeed);
+
+        // Detectar cuando se conecta a una red
+        window.addEventListener('online', function() {
+            mostrarBanner('¡Te conectaste a una red!', 'online');
+            // Auto-verificar la conexión
+            checkConnectivity();
+        });
+
+        // Detectar cuando se desconecta
+        window.addEventListener('offline', function() {
+            mostrarBanner('Se perdió la conexión', 'offline-banner');
+            setEstado('offline', '✕', 'No tienes internet', 'Se perdió la conexión a la red');
+            detectarTipoConexion();
+            actualizarHora();
+        });
+
+        // Detectar cambios en tipo de conexión (WiFi <-> Datos)
+        var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+        if (conn) {
+            conn.addEventListener('change', function() {
+                detectarTipoConexion();
+            });
+        }
+
+        // ===================================================================
+        // INICIO: Verificar automáticamente al cargar la página
+        // ===================================================================
+        checkConnectivity();
+    </script>
+
+</body>
+</html>
